@@ -43,14 +43,12 @@
 
   const vaults = writable(getVaultData(false));
 
-  let minVaultSpaces = 0;
+  $: minVaultSpaces = calculateMinVaultSpaces($vaults);
 
   $: totalItems = $itemsToAdd.length;
   $: hasCurrency = $currenciesToAdd.some(currency => currency.quantity);
   $: spaceLeft = minVaultSpaces - $itemsToAdd.length;
   $: canSendToVaults = hasCurrency || (totalItems && spaceLeft >= 0);
-
-  recalculateMinVaultSpaces();
 
   function getVaultData(keepOld = true) {
 
@@ -107,8 +105,8 @@
     }, oldData.filter(collection => collection.vaults.length))
   }
 
-  function recalculateMinVaultSpaces() {
-    minVaultSpaces = get(vaults).reduce((acc, vaultCollection) => {
+  function calculateMinVaultSpaces(vaultCollections) {
+    return vaultCollections.reduce((acc, vaultCollection) => {
       return Math.min(acc, vaultCollection.vaults.reduce((vacc, vault) => {
         return vault.sendTo ? Math.min(vault.vaultGridData.freeSpaces, vacc) : vacc;
       }, Infinity));
@@ -285,7 +283,6 @@
         break;
     }
     vaults.set(vaultsToChange);
-    recalculateMinVaultSpaces();
     action = "";
   }
 
@@ -342,9 +339,9 @@
               {#each userCollection.vaults as vault (vault.actor.id)}
                 <div style="display: flex; flex:0 1 auto; align-items: center;">
                   <input type="checkbox"
-                         bind:checked={vault.sendTo}
+                         checked={vault.sendTo}
                          style="height:12px; padding: 0; margin: 0;"
-                         on:change={() => recalculateMinVaultSpaces()}
+                         on:change={event => { vault.sendTo = event.currentTarget.checked; vaults.set($vaults); }}
                   />
                   <div style="display: flex; flex:1;">
                   <span style="flex:1;">
