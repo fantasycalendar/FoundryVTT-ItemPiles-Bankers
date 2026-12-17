@@ -29,7 +29,7 @@ export default class BankManagementApp extends SvelteApplication {
   }
 
   static getActiveApp(id = "") {
-    return lib.getActiveApps(`item-piles-bankers-${id}`, true);
+    return lib.getActiveApps(`item-piles-management-${id}`, true);
   }
 
   static async show(options = {}, dialogData = {}) {
