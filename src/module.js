@@ -48,7 +48,7 @@ Hooks.once("item-piles-ready", () => {
       type: Number,
       value: CONSTANTS.VAULT_DEFAULTS.rows
     },
-	  bankerEnabledCols: {
+    bankerEnabledCols: {
       title: "Number Of Enabled Columns",
       label: "This is how many enabled columns vaults created by this bank will have",
       type: Number,
