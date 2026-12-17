@@ -1,15 +1,15 @@
 <script>
 
-  import { ApplicationShell } from '#runtime/svelte/component/core';
+  import { ApplicationShell } from '#runtime/svelte/component/application';
   import { TJSDocument } from "#runtime/svelte/store/fvtt/document";
   import { getContext, onDestroy, onMount } from 'svelte';
   import * as lib from "../../lib.js";
   import { get, writable } from "svelte/store";
   import DropZone from "../components/DropZone.svelte";
-  import { localize } from "#runtime/svelte/helper";
+  import { localize } from "#runtime/util/i18n";
   import CONSTANTS from "../../constants.js";
   import ProgressBar from "../components/ProgressBar.svelte";
-  import { TJSProseMirror } from "#standard/component";
+  import { TJSProseMirror } from "#standard/component/fvtt/editor";
 
   const { application } = getContext('#external');
 

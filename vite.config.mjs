@@ -1,6 +1,5 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import resolve from '@rollup/plugin-node-resolve'; // This resolves NPM modules from node_modules.
-import preprocess from 'svelte-preprocess';
+import { sveltePreprocess } from 'svelte-preprocess';
 import {
 	postcssConfig,
 	terserConfig
@@ -20,12 +19,6 @@ const s_SVELTE_HASH_ID = 'ipa';
 
 const s_COMPRESS = false;  // Set to true to compress the module bundle.
 const s_SOURCEMAPS = true; // Generate sourcemaps for the bundle (recommended).
-
-// Used in bundling particularly during development. If you npm-link packages to your project add them here.
-const s_RESOLVE_CONFIG = {
-	browser: false,
-	dedupe: ['svelte']
-};
 
 export default () => {
 	/** @type {import('vite').UserConfig} */
@@ -107,10 +100,9 @@ export default () => {
 					// TRL components and makes it easier to review styles in the browser debugger.
 					cssHash: ({ hash, css }) => `svelte-${s_SVELTE_HASH_ID}-${hash(css)}`,
 				},
-				preprocess: preprocess()
+				preprocess: sveltePreprocess()
 			}),
 
-			resolve(s_RESOLVE_CONFIG),    // Necessary when bundling npm-linked packages.
 		]
 	};
 };

@@ -1,6 +1,6 @@
 <script>
 
-  import { ApplicationShell } from '#runtime/svelte/component/core';
+  import { ApplicationShell } from '#runtime/svelte/component/application';
   import { TJSDialog } from "#runtime/svelte/application";
   import { getContext } from 'svelte';
   import * as lib from "../../lib.js";
