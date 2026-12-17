@@ -12,7 +12,7 @@
   "authors": [
     {
       "name": "Wasp",
-      "url": "https://github.com/Haxxer",
+      "url": "https://github.com/fantasycalendar",
       "discord": "Wasp#2005"
     }
   ],
@@ -42,9 +42,9 @@
       }
     ]
   },
-  "url": "https://github.com/Haxxer/FoundryVTT-Bankers",
-  "manifest": "https://github.com/Haxxer/FoundryVTT-Bankers/releases/latest/download/manifest.json",
-  "download": "https://github.com/Haxxer/FoundryVTT-Bankers/releases/latest/download/module.zip",
+  "url": "https://github.com/fantasycalendar/FoundryVTT-ItemPiles-Bankers",
+  "manifest": "https://github.com/fantasycalendar/FoundryVTT-ItemPiles-Bankers/releases/latest/download/manifest.json",
+  "download": "https://github.com/fantasycalendar/FoundryVTT-ItemPiles-Bankers/releases/latest/download/module.zip",
   "readme": "https://github.com/fantasycalendar/FoundryVTT-ItemPiles-Bankers/blob/master/README.md",
   "bugs": "https://github.com/fantasycalendar/FoundryVTT-ItemPiles-Bankers/issues",
   "allowBugReporter": true
