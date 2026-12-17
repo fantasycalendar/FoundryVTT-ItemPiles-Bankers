@@ -60,7 +60,7 @@ export function getCostOfVault(bankerActor) {
 	const totalVaults = getVaults({ userId: game.user.id });
 	const currentVaults = getVaults({ bankerActor, userId: game.user.id });
 	const flags = bankerActor.getFlag("item-piles", 'data');
-	const baseVaultCost = flags.vaultCostFormula;
+	const baseVaultCost = flags?.vaultCostFormula || CONSTANTS.DEFAULT_VAULT_COST_FORMULA;
 
 	const vaultTotal = evaluateFormula(baseVaultCost, {
 		vaults: currentVaults.length,

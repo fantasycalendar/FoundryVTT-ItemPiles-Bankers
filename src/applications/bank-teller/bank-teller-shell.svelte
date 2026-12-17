@@ -15,7 +15,7 @@
   const playerActor = game.user.character;
 
   const flags = bankerActor.getFlag("item-piles", 'data');
-  const maxVaults = flags.maxVaults;
+  const maxVaults = flags?.maxVaults ?? 1;
   const { vaultPrice, canBuy } = lib.getCostOfVault(bankerActor, playerActor);
   let currentVaults = getCurrentVaults();
   let selectedVault = currentVaults[0]?.id ?? "new";
