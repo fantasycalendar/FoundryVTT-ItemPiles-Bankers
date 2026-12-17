@@ -18,10 +18,10 @@
   ],
   "packs": [],
   "esmodules": [
-    "module.js"
+    "dist/item_piles_bankers.js"
   ],
   "styles": [
-    "style.css"
+    "dist/item_piles_bankers.css"
   ],
   "languages": [],
   "relationships": {
