@@ -2,7 +2,7 @@
 
   import { ApplicationShell } from '#runtime/svelte/component/application';
   import { TJSDocument } from "#runtime/svelte/store/fvtt/document";
-  import { getContext, onDestroy, onMount } from 'svelte';
+  import { getContext, onMount } from 'svelte';
   import * as lib from "../../lib.js";
   import { get, writable } from "svelte/store";
   import DropZone from "../components/DropZone.svelte";
@@ -58,6 +58,14 @@
 
     bankVaults = lib.getVaults({ bankerActor });
 
+    const vaultIds = new Set(bankVaults.map(vault => vault.id));
+
+    // Vaults can be deleted or moved to another bank while the window is open.
+    for (const collection of oldData) {
+      collection.vaults = collection.vaults.filter(vault => vaultIds.has(vault.actor.id));
+      collection.hasAssignedVault = collection.vaults.some(vault => vault.sendTo);
+    }
+
     return bankVaults.reduce((acc, vault) => {
 
       const userId = vault.getFlag(CONSTANTS.MODULE_NAME, 'vaultUserId');
@@ -68,10 +76,12 @@
       const vaultGridData = game.itempiles.API.getVaultGridData(vault);
       const existingPlayer = acc.find(v => v.userId === userId);
 
-      if (keepOld) {
+      if (keepOld && existingPlayer) {
         const existingVault = existingPlayer.vaults.find(v => v.actor.id === vault.id);
-        existingVault.vaultGridData = vaultGridData;
-        return acc;
+        if (existingVault) {
+          existingVault.vaultGridData = vaultGridData;
+          return acc;
+        }
       }
 
       if (existingPlayer) {
@@ -94,7 +104,7 @@
         })
       }
       return acc;
-    }, oldData)
+    }, oldData.filter(collection => collection.vaults.length))
   }
 
   function recalculateMinVaultSpaces() {
@@ -228,20 +238,17 @@
 
   $: visibleVaults = $vaults.filter(collection => collection.user.name.toLowerCase().includes($vaultSearch.toLowerCase()));
 
-  let createHookId = false;
-  let deleteHookId = false;
   onMount(() => {
-    createHookId = Hooks.on("createItem", () => {
-      vaults.set(getVaultData());
-    });
-    deleteHookId = Hooks.on("deleteItem", () => {
-      vaults.set(getVaultData());
-    });
-  });
-
-  onDestroy(() => {
-    Hooks.off("createItem", createHookId);
-    Hooks.off("deleteItem", deleteHookId);
+    const refresh = () => vaults.set(getVaultData());
+    const refreshActor = actor => {
+      if (actor.getFlag(CONSTANTS.MODULE_NAME, "bankerActorId") === bankerActor.id ||
+          bankVaults.some(vault => vault.id === actor.id)) refresh();
+    };
+    const hooks = [
+      ["createItem", refresh], ["deleteItem", refresh],
+      ["createActor", refreshActor], ["updateActor", refreshActor], ["deleteActor", refreshActor]
+    ].map(([event, callback]) => [event, Hooks.on(event, callback)]);
+    return () => hooks.forEach(([event, id]) => Hooks.off(event, id));
   });
 
   let action = "";
