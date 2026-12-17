@@ -3,7 +3,7 @@ import * as lib from "./lib.js";
 import BankerSocket from "./sockets.js";
 import CONSTANTS from "./constants.js";
 
-Hooks.once("ready", () => {
+Hooks.once("item-piles-ready", () => {
   Hooks.on(game.itempiles.hooks.PRE_RENDER_INTERFACE, lib.bankTellerRendered);
   Hooks.on(game.itempiles.hooks.PILE.PRE_RIGHT_CLICK_ITEM, lib.vaultItemRightClicked);
 
