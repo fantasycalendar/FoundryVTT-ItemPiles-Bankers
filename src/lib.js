@@ -1,3 +1,4 @@
+import BankerSocket from "./sockets.js";
 import CONSTANTS from "./constants.js";
 import BankTellerApp from "./applications/bank-teller/bank-teller-app.js";
 import BankManagementApp from "./applications/bank-management/bank-management-app.js";
@@ -116,14 +117,14 @@ export async function createNewVault(bankerActor, vaultName) {
 
 	const flags = bankerActor.getFlag("item-piles", 'data');
 
-	const folderStructure = getVaultFolderPath(bankerActor, game.user);
+	const folderId = await BankerSocket.FUNCTIONS.GET_VAULT_FOLDER(bankerActor.uuid);
 
 	const result = await game.itempiles.API.createItemPile({
 		actor: vaultName,
 		createActor: true,
-		folders: folderStructure,
 		itemPileFlags: CONSTANTS.GET_VAULT_DEFAULTS(bankerActor),
 		actorOverrides: {
+			folder: folderId,
 			img: flags?.defaultImage || "icons/svg/item-bag.svg",
 			[CONSTANTS.FLAG]: {
 				vaultUserId: game.user.id,
