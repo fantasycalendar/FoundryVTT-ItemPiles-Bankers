@@ -30,13 +30,18 @@
     }));
   }
 
-  function buttonPressed() {
+  async function buttonPressed() {
+    if (hasButtonBeenPressed) return;
     hasButtonBeenPressed = true;
-    if (selectedVault === 'new') {
-      return createNewVault();
+    try {
+      if (selectedVault === "new") {
+        await createNewVault();
+      } else {
+        openVault(currentVaults.find(actor => actor.id === selectedVault));
+      }
+    } finally {
+      hasButtonBeenPressed = false;
     }
-    const vault = currentVaults.find(actor => actor.id === selectedVault);
-    return openVault(vault);
   }
 
   function openVault(vault) {
@@ -56,11 +61,7 @@
 
   async function createNewVault() {
 
-    hasButtonBeenPressed = true;
-
     const result = await openVaultDialog("Purchase new vault");
-
-    hasButtonBeenPressed = false;
 
     if (!result) return;
 
@@ -72,20 +73,17 @@
   }
 
   async function renameVault() {
-
+    if (hasButtonBeenPressed) return;
     hasButtonBeenPressed = true;
-
-    const vault = currentVaults.find(actor => actor.id === selectedVault);
-    const result = await openVaultDialog("Rename vault", { vaultName: vault.name });
-
-    hasButtonBeenPressed = false;
-
-    if (!result || result === vault.name) return;
-
-    await BankerSocket.FUNCTIONS.RENAME_VAULT(vault, result);
-
-    currentVaults = getCurrentVaults();
-
+    try {
+      const vault = currentVaults.find(actor => actor.id === selectedVault);
+      const result = await openVaultDialog("Rename vault", { vaultName: vault.name });
+      if (!result || result === vault.name) return;
+      await BankerSocket.FUNCTIONS.RENAME_VAULT(vault, result);
+      currentVaults = getCurrentVaults();
+    } finally {
+      hasButtonBeenPressed = false;
+    }
   }
 
   const maxVaultWarning = currentVaults.length >= maxVaults ? `You have reached the maximum number of vaults (${maxVaults}) at this bank.` : "";
@@ -140,7 +138,7 @@
       </select>
 
       <button type="button" style="flex: 0 1 30%; width: auto; line-height: inherit;"
-							:disabled={hasButtonBeenPressed}
+              disabled={hasButtonBeenPressed}
               on:click={() => buttonPressed()}
       >
         {selectedVault === "new" ? "Purchase new vault" : "Open vault"}
@@ -148,7 +146,7 @@
 
       {#if selectedVault !== "new"}
         <button type="button" style="flex: 0 1 10%; width: auto; line-height: inherit;"
-								:disabled={hasButtonBeenPressed}
+                disabled={hasButtonBeenPressed}
                 on:click={() => renameVault()}
 
         >
@@ -161,8 +159,8 @@
   {:else}
 
     <button type="button" style="font-size:1.25rem; line-height: inherit; padding: 0.5rem 0;"
-						:disabled={hasButtonBeenPressed}
-            on:click={() => buttonPressed()} disabled={!canBuy}>
+            disabled={!canBuy || hasButtonBeenPressed}
+            on:click={() => buttonPressed()}>
       {vaultPrice ? "Purchase" : "Open"} first vault
       {#if vaultPrice}
         ({vaultPrice}{!canBuy ? " - can't afford" : ""})
