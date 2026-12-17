@@ -9,8 +9,12 @@ export default class BankerSocket {
   }
 
   static BINDINGS = {
-    [this.HANDLERS.RENAME_VAULT]: async ({ vaultActorUuid, newName }) => {
-      const vaultActor = fromUuidSync(vaultActorUuid);
+    [this.HANDLERS.RENAME_VAULT]: async ({ vaultActorUuid, newName }, { user }) => {
+      const vaultActor = await fromUuid(vaultActorUuid);
+      const ownerId = vaultActor?.getFlag(CONSTANTS.MODULE_NAME, "vaultUserId");
+      if (!user || !ownerId || (!user.isGM && ownerId !== user.id)) {
+        throw new Error("Cannot rename this vault.");
+      }
       await vaultActor.update({ name: newName });
       return newName;
     },
