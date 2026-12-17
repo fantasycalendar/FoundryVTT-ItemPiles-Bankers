@@ -41,12 +41,11 @@
 
   let minVaultSpaces = 0;
 
+  $: minVaultSpaces = calculateMinVaultSpaces($vaults);
   $: totalItems = $itemsToAdd.length;
   $: hasCurrency = $currenciesToAdd.some(currency => currency.quantity);
   $: spaceLeft = minVaultSpaces - $itemsToAdd.length;
   $: canSendToVaults = hasCurrency || (totalItems && spaceLeft >= 0);
-
-  $: $vaults, recalculateMinVaultSpaces();
 
   function getVaultData(keepOld = true) {
 
@@ -102,12 +101,16 @@
     }, oldData)
   }
 
-  function recalculateMinVaultSpaces() {
-    minVaultSpaces = get(vaults).reduce((acc, vaultCollection) => {
+  function calculateMinVaultSpaces(vaultCollections) {
+    return vaultCollections.reduce((acc, vaultCollection) => {
       return Math.min(acc, vaultCollection.vaults.reduce((vacc, vault) => {
         return vault.sendTo ? Math.min(vault.vaultGridData.freeSpaces, vacc) : vacc;
       }, Infinity));
     }, Infinity);
+  }
+
+  function recalculateMinVaultSpaces() {
+    minVaultSpaces = calculateMinVaultSpaces(get(vaults));
   }
 
   async function onDropData(data) {
