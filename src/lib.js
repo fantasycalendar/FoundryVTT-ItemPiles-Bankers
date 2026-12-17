@@ -117,11 +117,18 @@ export async function createNewVault(bankerActor, vaultName) {
 
 	const flags = bankerActor.getFlag("item-piles", 'data');
 
+	const sceneId = game.user.viewedScene ?? game.scenes.current?.id;
+	if (!sceneId) {
+		ui.notifications.error("You must be viewing a scene to open a new vault.");
+		return false;
+	}
+
 	const folderId = await BankerSocket.FUNCTIONS.GET_VAULT_FOLDER(bankerActor.uuid);
 
 	const result = await game.itempiles.API.createItemPile({
 		actor: vaultName,
 		createActor: true,
+		sceneId,
 		itemPileFlags: CONSTANTS.GET_VAULT_DEFAULTS(bankerActor),
 		actorOverrides: {
 			folder: folderId,
