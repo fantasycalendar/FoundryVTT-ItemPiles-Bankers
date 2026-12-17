@@ -140,17 +140,13 @@ export async function createNewVault(bankerActor, vaultName) {
 		}
 	});
 
-	if (!result.actorUuid) return false;
-
-	const bankVault = fromUuidSync(result.actorUuid);
-
-	if (!bankVault) return false;
+	if (!result?.actorUuid) return false;
 
 	if (vaultPrice) {
 		await game.itempiles.API.removeCurrencies(game.user.character, vaultPrice);
 	}
 
-	return bankVault;
+	return { uuid: result.actorUuid };
 
 }
 
