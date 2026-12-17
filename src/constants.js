@@ -8,6 +8,8 @@ const CONSTANTS = {
   PATH: module_path,
   FLAG: flag,
 
+  DEFAULT_FOLDER_NAME: "Bank Vaults/@banker.name/@user.name",
+
   GET_VAULT_DEFAULTS: (bankerActor) => {
     const defaults = foundry.utils.duplicate(CONSTANTS.VAULT_DEFAULTS);
     defaults.vaultAccess[0].uuid = game.user.uuid;
