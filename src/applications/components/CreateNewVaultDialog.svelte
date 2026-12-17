@@ -1,6 +1,6 @@
 <script>
   import { getContext } from 'svelte';
-  import { localize } from '#runtime/svelte/helper';
+  import { localize } from '#runtime/util/i18n';
   import { writable } from "svelte/store";
   import * as lib from "../../lib.js";
 

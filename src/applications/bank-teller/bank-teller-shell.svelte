@@ -1,6 +1,6 @@
 <script>
 
-  import { ApplicationShell } from '#runtime/svelte/component/core';
+  import { ApplicationShell } from '#runtime/svelte/component/application';
   import { TJSDialog } from "#runtime/svelte/application";
   import { getContext } from 'svelte';
   import * as lib from "../../lib.js";
@@ -45,23 +45,36 @@
     application.close();
   }
 
+  function openVaultDialog(dialogData) {
+    return new Promise(resolve => {
+      const options = { resolve };
+      const dialog = new TJSDialog({
+        modal: true,
+        draggable: false,
+        ...dialogData
+      }, options);
+      const close = dialog.close.bind(dialog);
+      dialog.close = async (closeOptions) => {
+        options.resolve?.(null);
+        return close(closeOptions);
+      };
+      dialog.render(true);
+    });
+  }
+
   async function createNewVault() {
 
     hasButtonBeenPressed = true;
 
-    const result = await new Promise(resolve => {
-      let options = { resolve };
-      new TJSDialog({
-        title: "Purchase new vault",
-        content: {
-          class: CreateNewVaultDialog,
-        },
-        label: "Okay",
-        modal: true,
-        draggable: false,
-        autoClose: true,
-        close: () => options.resolve?.(null)
-      }, options).render(true);
+    const result = await openVaultDialog({
+      title: "Purchase new vault",
+      content: {
+        class: CreateNewVaultDialog,
+      },
+      buttons: {
+        okay: { label: "Okay", onPress: "requestSubmit" }
+      },
+      default: "okay"
     });
 
     hasButtonBeenPressed = false;
@@ -80,22 +93,18 @@
     hasButtonBeenPressed = true;
 
     const vault = currentVaults.find(actor => actor.id === selectedVault);
-    const result = await new Promise(resolve => {
-      let options = { resolve };
-      new TJSDialog({
-        title: "Rename vault",
-        content: {
-          class: CreateNewVaultDialog,
-          props: {
-            vaultName: vault.name
-          }
-        },
-        label: "Rename",
-        modal: true,
-        draggable: false,
-        autoClose: true,
-        close: () => options.resolve?.(null)
-      }, options).render(true);
+    const result = await openVaultDialog({
+      title: "Rename vault",
+      content: {
+        class: CreateNewVaultDialog,
+        props: {
+          vaultName: vault.name
+        }
+      },
+      buttons: {
+        rename: { label: "Rename", onPress: "requestSubmit" }
+      },
+      default: "rename"
     });
 
     hasButtonBeenPressed = false;

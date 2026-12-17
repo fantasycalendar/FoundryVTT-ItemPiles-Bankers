@@ -3,11 +3,11 @@
   "title": "Item Piles: Bankers",
   "description": "This module extends the Item Piles module to add support for a banker NPC that can create and open multiple vaults.",
   "version": "100.0.0",
-  "library": "false",
+  "library": false,
   "compatibility": {
-    "minimum": "10",
-    "verified": "11",
-    "maximum": "12"
+    "minimum": "13",
+    "verified": "14",
+    "maximum": "14"
   },
   "authors": [
     {
@@ -18,29 +18,30 @@
   ],
   "packs": [],
   "esmodules": [
-    "module.js"
+    "dist/item_piles_bankers.js"
   ],
   "styles": [
-    "style.css"
+    "dist/item_piles_bankers.css"
   ],
-  "languages": [],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "languages/en.json"
+    }
+  ],
   "relationships": {
     "requires": [
       {
         "id": "item-piles",
         "type": "module",
         "compatibility": {
-          "minimum": "2.4.0",
-          "verified": "2.4.0"
+          "minimum": "3.0.10",
+          "verified": "3.4.0"
         }
-      },
-      {
-        "id": "socketlib",
-        "type": "module"
       }
     ]
   },
-  "socket": true,
   "url": "https://github.com/Haxxer/FoundryVTT-Bankers",
   "manifest": "https://github.com/Haxxer/FoundryVTT-Bankers/releases/latest/download/manifest.json",
   "download": "https://github.com/Haxxer/FoundryVTT-Bankers/releases/latest/download/module.zip",

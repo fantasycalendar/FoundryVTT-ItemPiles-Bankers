@@ -3,7 +3,11 @@ import * as lib from "./lib.js";
 import BankerSocket from "./sockets.js";
 import CONSTANTS from "./constants.js";
 
-Hooks.once("ready", () => {
+Hooks.once("init", () => {
+  BankerSocket.initialize();
+});
+
+Hooks.once("item-piles-ready", () => {
   Hooks.on(game.itempiles.hooks.PRE_RENDER_INTERFACE, lib.bankTellerRendered);
   Hooks.on(game.itempiles.hooks.PILE.PRE_RIGHT_CLICK_ITEM, lib.vaultItemRightClicked);
 
@@ -44,7 +48,7 @@ Hooks.once("ready", () => {
       type: Number,
       value: CONSTANTS.VAULT_DEFAULTS.rows
     },
-	  bankerEnabledCols: {
+    bankerEnabledCols: {
       title: "Number Of Enabled Columns",
       label: "This is how many enabled columns vaults created by this bank will have",
       type: Number,
@@ -57,6 +61,4 @@ Hooks.once("ready", () => {
       value: CONSTANTS.VAULT_DEFAULTS.baseExpansionRows
     }
   });
-
-  BankerSocket.initialize();
 });

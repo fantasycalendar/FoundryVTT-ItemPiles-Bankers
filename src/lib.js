@@ -19,7 +19,7 @@ export function bankTellerRendered(itemPile) {
 
 		ui.notifications.error("You must assign a character to your account, please go to the player configuration and select a character.")
 		setTimeout(() => {
-			new UserConfig(game.user).render(true)
+			new foundry.applications.sheets.UserConfig({ document: game.user }).render({ force: true });
 		}, 100)
 		return false;
 	}
@@ -141,7 +141,7 @@ export async function createNewVault(bankerActor, vaultName) {
 
 
 export function getActiveApps(id, single = false) {
-	const apps = Object.values(ui.windows).filter(app => app.id.startsWith(id) && app._state > Application.RENDER_STATES.CLOSED);
+	const apps = Object.values(ui.windows).filter(app => app.id.startsWith(id) && app._state > foundry.appv1.api.Application.RENDER_STATES.CLOSED);
 	if (single) {
 		return apps?.[0] ?? false;
 	}
@@ -187,7 +187,7 @@ export function vaultItemRightClicked(item, contextMenu, vault) {
 		icon: 'fas fa-handcuffs', label: "Confiscate", onPress: async () => {
 			await game.itempiles.API.transferItems(vault, bankerActor, [item], { vaultLogData: { action: "confiscated" } });
 			bankerActor.sheet.render(true, { focus: true, bypassItemPiles: true });
-			ui.notifications.warn(`\"${item.name}\" was confiscated from ${user.name}'s \"${vault.name}\" vault and put in ${bankerActor.name}'s inventory`, { permanent: true });
+			ui.notifications.warn(`"${item.name}" was confiscated from ${user.name}'s "${vault.name}" vault and put in ${bankerActor.name}'s inventory`, { permanent: true });
 		}
 	});
 }
