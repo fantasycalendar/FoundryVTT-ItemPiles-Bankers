@@ -35,7 +35,8 @@
   }
 
   export async function purchaseVault() {
-    application.options.resolve(trimmedName);
+    if (emptyName || nameExists) return;
+    application.managedPromise.resolve(trimmedName);
     application.close();
   }
 
@@ -60,7 +61,7 @@
     <button type="button" disabled={emptyName || nameExists} on:click={requestSubmit}>
       {localize("Okay")}
     </button>
-    <button type="button" on:click={() => { application.options.resolve(null); application.close(); }}>
+    <button type="button" on:click={() => application.close()}>
       {localize("Cancel")}
     </button>
   </footer>

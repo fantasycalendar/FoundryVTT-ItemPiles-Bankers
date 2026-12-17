@@ -45,24 +45,20 @@
     application.close();
   }
 
+  function openVaultDialog(title, props = {}) {
+    return TJSDialog.wait({
+      title,
+      modal: true,
+      draggable: false,
+      content: { class: CreateNewVaultDialog, props }
+    });
+  }
+
   async function createNewVault() {
 
     hasButtonBeenPressed = true;
 
-    const result = await new Promise(resolve => {
-      let options = { resolve };
-      new TJSDialog({
-        title: "Purchase new vault",
-        content: {
-          class: CreateNewVaultDialog,
-        },
-        label: "Okay",
-        modal: true,
-        draggable: false,
-        autoClose: true,
-        close: () => options.resolve?.(null)
-      }, options).render(true);
-    });
+    const result = await openVaultDialog("Purchase new vault");
 
     hasButtonBeenPressed = false;
 
@@ -80,23 +76,7 @@
     hasButtonBeenPressed = true;
 
     const vault = currentVaults.find(actor => actor.id === selectedVault);
-    const result = await new Promise(resolve => {
-      let options = { resolve };
-      new TJSDialog({
-        title: "Rename vault",
-        content: {
-          class: CreateNewVaultDialog,
-          props: {
-            vaultName: vault.name
-          }
-        },
-        label: "Rename",
-        modal: true,
-        draggable: false,
-        autoClose: true,
-        close: () => options.resolve?.(null)
-      }, options).render(true);
-    });
+    const result = await openVaultDialog("Rename vault", { vaultName: vault.name });
 
     hasButtonBeenPressed = false;
 
