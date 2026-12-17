@@ -1,19 +1,15 @@
 <script>
 
-  import { ApplicationShell } from '#runtime/svelte/component/application';
   import { TJSDocument } from "#runtime/svelte/store/fvtt/document";
-  import { getContext, onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import * as lib from "../../lib.js";
   import { get, writable } from "svelte/store";
   import DropZone from "../components/DropZone.svelte";
   import { localize } from "#runtime/util/i18n";
   import CONSTANTS from "../../constants.js";
   import ProgressBar from "../components/ProgressBar.svelte";
-  import { TJSProseMirror } from "#standard/component/fvtt/editor";
 
-  const { application } = getContext('#external');
-
-  export let elementRoot;
+  export let application;
 
   const { bankerActor } = application.options;
 
@@ -50,13 +46,20 @@
   $: spaceLeft = minVaultSpaces - $itemsToAdd.length;
   $: canSendToVaults = hasCurrency || (totalItems && spaceLeft >= 0);
 
-  recalculateMinVaultSpaces();
+  $: $vaults, recalculateMinVaultSpaces();
 
   function getVaultData(keepOld = true) {
 
     const oldData = keepOld ? get(vaults) : [];
 
     bankVaults = lib.getVaults({ bankerActor });
+
+    const vaultIds = new Set(bankVaults.map(vault => vault.id));
+
+    // Vaults can be deleted or moved to another bank while the window is open.
+    for (const collection of oldData) {
+      collection.vaults = collection.vaults.filter(vault => vaultIds.has(vault.actor.id));
+    }
 
     return bankVaults.reduce((acc, vault) => {
 
@@ -68,10 +71,12 @@
       const vaultGridData = game.itempiles.API.getVaultGridData(vault);
       const existingPlayer = acc.find(v => v.userId === userId);
 
-      if (keepOld) {
+      if (keepOld && existingPlayer) {
         const existingVault = existingPlayer.vaults.find(v => v.actor.id === vault.id);
-        existingVault.vaultGridData = vaultGridData;
-        return acc;
+        if (existingVault) {
+          existingVault.vaultGridData = vaultGridData;
+          return acc;
+        }
       }
 
       if (existingPlayer) {
@@ -286,16 +291,13 @@
 
 <svelte:options accessors={true}/>
 
-<ApplicationShell bind:elementRoot>
+<div class="item-piles-bankers-shell">
 
   <DropZone callback={onDropData} style="max-height: 100%; display: flex; flex-direction: column; overflow: hidden;">
 
     {#if vaultDescription}
-      <div class="item-piles-bottom-divider" style="padding-bottom:0;">
-        <TJSProseMirror
-          content={vaultDescription}
-          options={{ editable: false }}
-        />
+      <div class="item-piles-bottom-divider item-piles-bankers-description" style="padding-bottom:0;">
+        {@html vaultDescription}
       </div>
     {:else}
       <div class="item-piles-bottom-divider" style="text-align: center;">
@@ -484,10 +486,21 @@
 
   </DropZone>
 
-</ApplicationShell>
+</div>
 
 
 <style lang="scss">
+
+  .item-piles-bankers-shell {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .item-piles-bankers-description {
+    overflow-y: auto;
+  }
 
 	.item-piles-bankers-main-body {
 		flex: 1;

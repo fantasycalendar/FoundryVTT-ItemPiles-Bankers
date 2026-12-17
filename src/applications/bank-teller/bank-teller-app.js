@@ -1,31 +1,29 @@
-import { SvelteApplication } from '#runtime/svelte/application';
+import SvelteApp from "../svelte-app.js";
 import BankTellerShell from "./bank-teller-shell.svelte";
 import * as lib from "../../lib.js";
 
-export default class BankTellerApp extends SvelteApplication {
+export default class BankTellerApp extends SvelteApp {
 
-  constructor(options, dialogOptions) {
-    super({
-      id: `item-piles-bankers-${options.bankerActor?.id}-${foundry.utils.randomID()}`,
-      title: options.bankerActor.name,
-      ...options,
-    }, dialogOptions);
-  }
+  static SHELL = BankTellerShell;
 
   /** @inheritdoc */
-  static get defaultOptions() {
-    return foundry.utils.mergeObject(super.defaultOptions, {
-      svelte: {
-        class: BankTellerShell,
-        target: document.body,
-      },
-      classes: ["app window-app sheet item-piles-bankers"],
-      zIndex: 100,
+  static DEFAULT_OPTIONS = {
+    window: {
+      resizable: false,
+      minimizable: true
+    },
+    position: {
       width: 450,
       height: "auto",
-      closeOnSubmit: false,
-      resizable: false,
-      top: window.innerHeight / 1.75,
+      top: window.innerHeight / 1.75
+    }
+  };
+
+  constructor(options = {}) {
+    super({
+      id: `item-piles-bankers-${options.bankerActor?.id}-${foundry.utils.randomID()}`,
+      window: { title: options.bankerActor?.name ?? "" },
+      ...options,
     });
   }
 
@@ -33,15 +31,15 @@ export default class BankTellerApp extends SvelteApplication {
     return lib.getActiveApps(`item-piles-bankers-${id}`, true);
   }
 
-  static async show(options = {}, dialogData = {}) {
+  static async show(options = {}) {
     const app = this.getActiveApp(options.bankerActor.id);
     if (app) {
-      app.render(false, { focus: true });
+      app.bringToFront();
       return;
     }
     return new Promise((resolve) => {
       options.resolve = resolve;
-      new this(options, dialogData).render(true, { focus: true });
+      new this(options).render({ force: true });
     })
   }
 

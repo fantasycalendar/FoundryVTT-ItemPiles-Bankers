@@ -60,7 +60,7 @@ export function getCostOfVault(bankerActor) {
 	const totalVaults = getVaults({ userId: game.user.id });
 	const currentVaults = getVaults({ bankerActor, userId: game.user.id });
 	const flags = bankerActor.getFlag("item-piles", 'data');
-	const baseVaultCost = flags.vaultCostFormula;
+	const baseVaultCost = flags?.vaultCostFormula || CONSTANTS.DEFAULT_VAULT_COST_FORMULA;
 
 	const vaultTotal = evaluateFormula(baseVaultCost, {
 		vaults: currentVaults.length,
@@ -119,9 +119,17 @@ export async function createNewVault(bankerActor, vaultName) {
 
 	const folderPath = getVaultFolderPath(bankerActor);
 
+	const sceneId = game.user.viewedScene ?? game.scenes.current?.id;
+
+	if (!sceneId) {
+		ui.notifications.error("You must be viewing a scene to open a new vault.");
+		return false;
+	}
+
 	const result = await game.itempiles.API.createItemPile({
 		actor: vaultName,
 		createActor: true,
+		sceneId,
 		itemPileFlags: CONSTANTS.GET_VAULT_DEFAULTS(bankerActor),
 		actorOverrides: {
 			img: flags?.defaultImage || "icons/svg/item-bag.svg",
@@ -136,7 +144,7 @@ export async function createNewVault(bankerActor, vaultName) {
 
 	await BankerSocket.FUNCTIONS.MOVE_VAULT_TO_FOLDER(result.actorUuid, folderPath);
 
-	const bankVault = fromUuidSync(result.actorUuid);
+	const bankVault = await fromUuid(result.actorUuid);
 
 	if (!bankVault) return false;
 
@@ -150,7 +158,11 @@ export async function createNewVault(bankerActor, vaultName) {
 
 
 export function getActiveApps(id, single = false) {
-	const apps = Object.values(ui.windows).filter(app => app.id.startsWith(id) && app._state > foundry.appv1.api.Application.RENDER_STATES.CLOSED);
+	const states = foundry.applications.api.ApplicationV2.RENDER_STATES;
+	const apps = [
+		...Object.values(ui.windows),
+		...foundry.applications.instances.values()
+	].filter(app => app.id?.startsWith(id) && (app.state ?? app._state) > states.CLOSED);
 	if (single) {
 		return apps?.[0] ?? false;
 	}
@@ -194,9 +206,32 @@ export function vaultItemRightClicked(item, contextMenu, vault) {
 
 	contextMenu.push({
 		icon: 'fas fa-handcuffs', label: "Confiscate", onPress: async () => {
-			await game.itempiles.API.transferItems(vault, bankerActor, [item], { vaultLogData: { action: "confiscated" } });
+			const since = Date.now();
+			await game.itempiles.API.transferItems(vault, bankerActor, [item]);
+			await markVaultLogAsConfiscated(vault, since);
 			bankerActor.sheet.render(true, { focus: true, bypassItemPiles: true });
 			ui.notifications.warn(`"${item.name}" was confiscated from ${user.name}'s "${vault.name}" vault and put in ${bankerActor.name}'s inventory`, { permanent: true });
 		}
 	});
+}
+
+/**
+ * Item Piles does not forward a custom vault log action through transferItems, so the item would be logged as a
+ * regular withdrawal. Rewrite the entries created by this confiscation so the vault log shows the confiscation.
+ * @param {Actor} vault
+ * @param {number} since
+ */
+async function markVaultLogAsConfiscated(vault, since) {
+	const log = vault.getFlag("item-piles", "log");
+	if (!Array.isArray(log) || !log.length) return;
+	let changed = false;
+	for (const entry of log) {
+		if (entry.date >= since && entry.action === "withdrew") {
+			entry.action = "confiscated";
+			changed = true;
+		}
+	}
+	if (changed) {
+		await vault.update({ "flags.item-piles.log": log });
+	}
 }

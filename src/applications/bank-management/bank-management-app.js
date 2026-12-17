@@ -1,74 +1,71 @@
-import { SvelteApplication } from '#runtime/svelte/application';
+import SvelteApp from "../svelte-app.js";
 import BankManagementShell from "./bank-management-shell.svelte";
 import * as lib from "../../lib.js";
 
-export default class BankManagementApp extends SvelteApplication {
+export default class BankManagementApp extends SvelteApp {
 
-  constructor(options, dialogOptions) {
-    super({
-      id: `item-piles-management-${options.bankerActor?.id}-${foundry.utils.randomID()}`,
-      title: options.bankerActor.name,
-      ...options,
-    }, dialogOptions);
-  }
+  static SHELL = BankManagementShell;
 
   /** @inheritdoc */
-  static get defaultOptions() {
-    return foundry.utils.mergeObject(super.defaultOptions, {
-      svelte: {
-        class: BankManagementShell,
-        target: document.body,
-      },
-      classes: ["app window-app sheet item-piles-bankers"],
-      zIndex: 100,
+  static DEFAULT_OPTIONS = {
+    window: {
+      resizable: true,
+      minimizable: true
+    },
+    position: {
       width: 900,
-      height: 500,
-      closeOnSubmit: false,
-      resizable: true
+      height: 500
+    }
+  };
+
+  constructor(options = {}) {
+    super({
+      id: `item-piles-management-${options.bankerActor?.id}-${foundry.utils.randomID()}`,
+      window: { title: options.bankerActor?.name ?? "" },
+      ...options,
     });
   }
 
   static getActiveApp(id = "") {
-    return lib.getActiveApps(`item-piles-bankers-${id}`, true);
+    return lib.getActiveApps(`item-piles-management-${id}`, true);
   }
 
-  static async show(options = {}, dialogData = {}) {
+  static async show(options = {}) {
     const app = this.getActiveApp(options.bankerActor.id);
     if (app) {
-      app.render(false, { focus: true });
+      app.bringToFront();
       return;
     }
     return new Promise((resolve) => {
       options.resolve = resolve;
-      new this(options, dialogData).render(true, { focus: true });
+      new this(options).render({ force: true });
     })
   }
 
   /** @override */
-  _getHeaderButtons() {
-    let buttons = super._getHeaderButtons();
-    const canConfigure = game.user.isGM;
-    if (canConfigure) {
-      buttons = [
-        {
-          label: !lib.getItemPileSetting("hideActorHeaderText") ? "ITEM-PILES.Inspect.OpenSheet" : "",
-          class: "item-piles-open-actor-sheet",
-          icon: "fas fa-user",
-          onclick: () => {
-            this.options.bankerActor.sheet.render(true, { focus: true, bypassItemPiles: true });
-          }
-        },
-        {
-          label: !lib.getItemPileSetting("hideActorHeaderText") ? "ITEM-PILES.HUD.Configure" : "",
-          class: "item-piles-configure-pile",
-          icon: "fas fa-box-open",
-          onclick: () => {
-            game.itempiles.API.showItemPileConfig(this.options.bankerActor);
-          }
-        },
-      ].concat(buttons);
-    }
-    return buttons
+  _getHeaderControls() {
+    const controls = super._getHeaderControls();
+    if (!game.user.isGM) return controls;
+    const hideLabel = lib.getItemPileSetting("hideActorHeaderText");
+    return [
+      {
+        icon: "fas fa-user",
+        label: hideLabel ? "" : "ITEM-PILES.Inspect.OpenSheet",
+        action: "item-piles-open-actor-sheet",
+        onClick: () => {
+          this.options.bankerActor.sheet.render(true, { focus: true, bypassItemPiles: true });
+        }
+      },
+      {
+        icon: "fas fa-box-open",
+        label: hideLabel ? "" : "ITEM-PILES.HUD.Configure",
+        action: "item-piles-configure-pile",
+        onClick: () => {
+          game.itempiles.API.showItemPileConfig(this.options.bankerActor);
+        }
+      },
+      ...controls
+    ];
   }
 
 }

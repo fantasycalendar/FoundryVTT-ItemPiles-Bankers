@@ -1,21 +1,16 @@
 <script>
 
-  import { ApplicationShell } from '#runtime/svelte/component/application';
-  import { TJSDialog } from "#runtime/svelte/application";
-  import { getContext } from 'svelte';
   import * as lib from "../../lib.js";
   import CreateNewVaultDialog from "../components/CreateNewVaultDialog.svelte";
   import BankerSocket from "../../sockets.js";
 
-  const { application } = getContext('#external');
-
-  export let elementRoot;
+  export let application;
 
   const { bankerActor } = application.options;
   const playerActor = game.user.character;
 
   const flags = bankerActor.getFlag("item-piles", 'data');
-  const maxVaults = flags.maxVaults;
+  const maxVaults = flags?.maxVaults ?? 1;
   const { vaultPrice, canBuy } = lib.getCostOfVault(bankerActor, playerActor);
   let currentVaults = getCurrentVaults();
   let selectedVault = currentVaults[0]?.id ?? "new";
@@ -45,20 +40,40 @@
     application.close();
   }
 
-  function openVaultDialog(dialogData) {
+  function openVaultDialog({ title, props = {}, buttonLabel = "Okay" }) {
     return new Promise(resolve => {
-      const options = { resolve };
-      const dialog = new TJSDialog({
+      let component;
+      let settled = false;
+      const dialog = new foundry.applications.api.DialogV2({
         modal: true,
-        draggable: false,
-        ...dialogData
-      }, options);
-      const close = dialog.close.bind(dialog);
-      dialog.close = async (closeOptions) => {
-        options.resolve?.(null);
-        return close(closeOptions);
+        window: { title, resizable: false },
+        content: `<div class="item-piles-bankers-dialog-content"></div>`,
+        buttons: [{
+          action: "okay",
+          label: buttonLabel,
+          default: true,
+          callback: () => component?.requestSubmit()
+        }]
+      });
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+        dialog.close();
       };
-      dialog.render(true);
+      dialog.addEventListener("render", () => {
+        const target = dialog.element.querySelector(".item-piles-bankers-dialog-content");
+        component = new CreateNewVaultDialog({ target, props: { ...props, resolve: finish } });
+      });
+      dialog.addEventListener("close", () => {
+        if (!settled) {
+          settled = true;
+          resolve(null);
+        }
+        component?.$destroy();
+        component = undefined;
+      });
+      dialog.render({ force: true });
     });
   }
 
@@ -66,54 +81,50 @@
 
     hasButtonBeenPressed = true;
 
-    const result = await openVaultDialog({
-      title: "Purchase new vault",
-      content: {
-        class: CreateNewVaultDialog,
-      },
-      buttons: {
-        okay: { label: "Okay", onPress: "requestSubmit" }
-      },
-      default: "okay"
-    });
+    try {
 
-    hasButtonBeenPressed = false;
+      const result = await openVaultDialog({
+        title: "Purchase new vault",
+        buttonLabel: "Okay"
+      });
 
-    if (!result) return;
+      if (!result) return;
 
-    const vault = await lib.createNewVault(
-      bankerActor,
-      result
-    );
-    return openVault(vault);
+      const vault = await lib.createNewVault(
+        bankerActor,
+        result
+      );
+      return openVault(vault);
+
+    } finally {
+      hasButtonBeenPressed = false;
+    }
   }
 
   async function renameVault() {
 
     hasButtonBeenPressed = true;
 
-    const vault = currentVaults.find(actor => actor.id === selectedVault);
-    const result = await openVaultDialog({
-      title: "Rename vault",
-      content: {
-        class: CreateNewVaultDialog,
+    try {
+
+      const vault = currentVaults.find(actor => actor.id === selectedVault);
+      const result = await openVaultDialog({
+        title: "Rename vault",
+        buttonLabel: "Rename",
         props: {
           vaultName: vault.name
         }
-      },
-      buttons: {
-        rename: { label: "Rename", onPress: "requestSubmit" }
-      },
-      default: "rename"
-    });
+      });
 
-    hasButtonBeenPressed = false;
+      if (!result || result === vault.name) return;
 
-    if (!result || result === vault.name) return;
+      await BankerSocket.FUNCTIONS.RENAME_VAULT(vault, result);
 
-    await BankerSocket.FUNCTIONS.RENAME_VAULT(vault, result);
+      currentVaults = getCurrentVaults();
 
-    currentVaults = getCurrentVaults();
+    } finally {
+      hasButtonBeenPressed = false;
+    }
 
   }
 
@@ -123,7 +134,7 @@
 
 <svelte:options accessors={true}/>
 
-<ApplicationShell bind:elementRoot>
+<div class="item-piles-bankers-shell">
 
   <div style="text-align: center;" class="item-piles-bottom-divider">
     <p>Welcome to <strong>{bankerActor.name}</strong>, {playerActor.name}!</p>
@@ -169,7 +180,7 @@
       </select>
 
       <button type="button" style="flex: 0 1 30%; width: auto; line-height: inherit;"
-							:disabled={hasButtonBeenPressed}
+              disabled={hasButtonBeenPressed}
               on:click={() => buttonPressed()}
       >
         {selectedVault === "new" ? "Purchase new vault" : "Open vault"}
@@ -177,7 +188,7 @@
 
       {#if selectedVault !== "new"}
         <button type="button" style="flex: 0 1 10%; width: auto; line-height: inherit;"
-								:disabled={hasButtonBeenPressed}
+                disabled={hasButtonBeenPressed}
                 on:click={() => renameVault()}
 
         >
@@ -190,8 +201,8 @@
   {:else}
 
     <button type="button" style="font-size:1.25rem; line-height: inherit; padding: 0.5rem 0;"
-						:disabled={hasButtonBeenPressed}
-            on:click={() => buttonPressed()} disabled={!canBuy}>
+            disabled={!canBuy || hasButtonBeenPressed}
+            on:click={() => buttonPressed()}>
       {vaultPrice ? "Purchase" : "Open"} first vault
       {#if vaultPrice}
         ({vaultPrice}{!canBuy ? " - can't afford" : ""})
@@ -208,9 +219,16 @@
     </div>
   {/if}
 
-</ApplicationShell>
+</div>
 
 <style lang="scss">
+
+  .item-piles-bankers-shell {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
 
   p {
     margin-bottom: 0;

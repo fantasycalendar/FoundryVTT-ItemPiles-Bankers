@@ -10,12 +10,10 @@
     "Wasp <adam@fantasy-calendar.com> (https://github.com/haxxer)"
   ],
   "imports": {
-    "#runtime/*": "@typhonjs-fvtt/runtime/*",
-    "#standard/*": "@typhonjs-fvtt/standard/*"
+    "#runtime/*": "@typhonjs-fvtt/runtime/*"
   },
   "dependencies": {
     "@typhonjs-fvtt/runtime": "^0.2.0",
-    "@typhonjs-fvtt/standard": "^0.2.0",
     "svelte": "^4.1.2"
   },
   "devDependencies": {

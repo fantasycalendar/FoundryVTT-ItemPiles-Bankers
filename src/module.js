@@ -22,7 +22,7 @@ Hooks.once("item-piles-ready", () => {
       title: "Vault Cost Formula",
       label: "This is how much each vault costs in gold - the formula can contain \"@vaults\", which is how many vaults the user has",
       type: String,
-      value: "(@vaults+1)*50"
+      value: CONSTANTS.DEFAULT_VAULT_COST_FORMULA
     },
     folderName: {
       title: "Bank Base Folder Name",
