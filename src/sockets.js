@@ -3,28 +3,37 @@ import CONSTANTS from "./constants.js";
 export default class BankerSocket {
 
   static HANDLERS = {
-    RENAME_VAULT: "renameVault"
+    RENAME_VAULT: `${CONSTANTS.MODULE_NAME}.renameVault`
   }
 
   static BINDINGS = {
-    [this.HANDLERS.RENAME_VAULT]: (vaultActorUuid, newName) => {
+    [this.HANDLERS.RENAME_VAULT]: async ({ vaultActorUuid, newName }) => {
       const vaultActor = fromUuidSync(vaultActorUuid);
-      return vaultActor.update({ name: newName });
+      await vaultActor.update({ name: newName });
+      return newName;
     }
   }
 
   static FUNCTIONS = {
     RENAME_VAULT: (vaultActor, newName) => {
-      return BankerSocket._socket.executeAsGM(BankerSocket.HANDLERS.RENAME_VAULT, vaultActor.uuid, newName);
+      return BankerSocket._executeAsGM(BankerSocket.HANDLERS.RENAME_VAULT, { vaultActorUuid: vaultActor.uuid, newName });
     }
   }
 
-  static _socket;
+  static _executeAsGM(handler, queryData) {
+    const gm = game.users.activeGM;
+    if (!gm) {
+      return Promise.reject(new Error(`No active GM available to handle ${handler}`));
+    }
+    if (gm === game.user) {
+      return BankerSocket.BINDINGS[handler](queryData);
+    }
+    return gm.query(handler, queryData);
+  }
 
   static initialize() {
-    this._socket = socketlib.registerModule(CONSTANTS.MODULE_NAME);
-    for (let [key, callback] of Object.entries(this.BINDINGS)) {
-      this._socket.register(key, callback);
+    for (const [handler, callback] of Object.entries(this.BINDINGS)) {
+      CONFIG.queries[handler] = callback;
     }
   }
 

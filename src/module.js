@@ -3,6 +3,10 @@ import * as lib from "./lib.js";
 import BankerSocket from "./sockets.js";
 import CONSTANTS from "./constants.js";
 
+Hooks.once("init", () => {
+  BankerSocket.initialize();
+});
+
 Hooks.once("item-piles-ready", () => {
   Hooks.on(game.itempiles.hooks.PRE_RENDER_INTERFACE, lib.bankTellerRendered);
   Hooks.on(game.itempiles.hooks.PILE.PRE_RIGHT_CLICK_ITEM, lib.vaultItemRightClicked);
@@ -57,6 +61,4 @@ Hooks.once("item-piles-ready", () => {
       value: CONSTANTS.VAULT_DEFAULTS.baseExpansionRows
     }
   });
-
-  BankerSocket.initialize();
 });

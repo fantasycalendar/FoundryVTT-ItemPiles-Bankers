@@ -33,14 +33,9 @@
           "minimum": "2.4.0",
           "verified": "2.4.0"
         }
-      },
-      {
-        "id": "socketlib",
-        "type": "module"
       }
     ]
   },
-  "socket": true,
   "url": "https://github.com/Haxxer/FoundryVTT-Bankers",
   "manifest": "https://github.com/Haxxer/FoundryVTT-Bankers/releases/latest/download/manifest.json",
   "download": "https://github.com/Haxxer/FoundryVTT-Bankers/releases/latest/download/module.zip",
