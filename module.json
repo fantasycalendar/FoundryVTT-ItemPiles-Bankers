@@ -2,7 +2,7 @@
   "id": "item_piles_bankers",
   "title": "Item Piles: Bankers",
   "description": "This module extends the Item Piles module to add support for a banker NPC that can create and open multiple vaults.",
-  "version": "100.0.0",
+  "version": "1.2.0",
   "library": false,
   "compatibility": {
     "minimum": "14",
