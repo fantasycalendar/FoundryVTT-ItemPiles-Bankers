@@ -22,3 +22,8 @@ To install, simply copy and paste this into the module installer in Foundry:
 
 - Foundry VTT v14 (minimum 14, verified 14).
 - Requires [Item Piles](https://foundryvtt.com/packages/item-piles) 3.4.0 or newer.
+
+
+## Changelog
+
+See [changelog.md](changelog.md).
