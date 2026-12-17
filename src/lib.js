@@ -80,6 +80,34 @@ export function getCostOfVault(bankerActor) {
 
 }
 
+export function getVaultFolderPath(bankerActor, user) {
+
+	const flags = bankerActor.getFlag("item-piles", 'data');
+
+	const folderName = flags?.folderName || CONSTANTS.DEFAULT_FOLDER_NAME;
+
+	const bankerData = Object.assign({}, bankerActor.getRollData(), { name: bankerActor.name });
+
+	const folderPath = folderName
+		.split("/")
+		.map(part => part.trim())
+		.filter(part => part.length)
+		.map(part => Roll.replaceFormulaData(part, {
+			banker: bankerData,
+			user: user.toObject()
+		}, {
+			warn: false
+		}))
+		.filter(part => part.length);
+
+	if (!folderPath.length) {
+		return [bankerActor.name, user.name];
+	}
+
+	return folderPath;
+
+}
+
 export async function createNewVault(bankerActor, vaultName) {
 
 	const { vaultPrice, canBuy } = getCostOfVault(bankerActor);
@@ -88,28 +116,7 @@ export async function createNewVault(bankerActor, vaultName) {
 
 	const flags = bankerActor.getFlag("item-piles", 'data');
 
-	let folderStructure = false;
-	if (flags?.folderName) {
-		folderStructure = [];
-		const folderParts = flags?.folderName.split("/");
-		for(const part of folderParts){
-			const result = Roll.replaceFormulaData(part.trim(), {
-				banker: bankerActor.getRollData(),
-				user: game.user.toObject()
-			}, {
-				warn: false
-			});
-			if(!result){
-				folderStructure = false;
-				break;
-			}
-			folderStructure.push(result);
-		}
-	}
-
-	if (!folderStructure) {
-		folderStructure = [bankerActor.name, `${game.user.name}`];
-	}
+	const folderStructure = getVaultFolderPath(bankerActor, game.user);
 
 	const result = await game.itempiles.API.createItemPile({
 		actor: vaultName,
@@ -117,7 +124,7 @@ export async function createNewVault(bankerActor, vaultName) {
 		folders: folderStructure,
 		itemPileFlags: CONSTANTS.GET_VAULT_DEFAULTS(bankerActor),
 		actorOverrides: {
-			img: flags.defaultImage || "icons/svg/item-bag.svg",
+			img: flags?.defaultImage || "icons/svg/item-bag.svg",
 			[CONSTANTS.FLAG]: {
 				vaultUserId: game.user.id,
 				bankerActorId: bankerActor.id,

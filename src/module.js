@@ -28,7 +28,7 @@ Hooks.once("item-piles-ready", () => {
       title: "Bank Base Folder Name",
       label: "This controls what the root folder of new bank vaults bought by players will be called.",
       type: String,
-      value: "Bank Vaults/@banker.name/@user.name"
+      value: CONSTANTS.DEFAULT_FOLDER_NAME
     },
     defaultImage: {
       title: "Default Bank Vault Image",
