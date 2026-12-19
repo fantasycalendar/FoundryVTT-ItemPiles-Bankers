@@ -196,16 +196,20 @@ export function vaultItemRightClicked(item, contextMenu, vault) {
 
 	contextMenu.push({
 		icon: 'fas fa-handcuffs', label: "Confiscate", onPress: async () => {
-			const since = Date.now();
-			const moved = await game.itempiles.API.transferItems(vault, bankerActor, [item]);
+			const moved = await game.itempiles.API.transferItems(vault, bankerActor, [item], { skipVaultLogging: true });
 			if (!moved?.length) return;
+
+			const date = Date.now();
+			const entries = moved.map(({ item: transferred, quantity }) => ({
+				actor: bankerActor.name,
+				user: game.user.id,
+				name: transferred.name,
+				qty: -Math.abs(quantity),
+				action: "confiscated",
+				date
+			}));
 			const log = vault.getFlag("item-piles", "log") ?? [];
-			const index = log.findIndex(entry => entry.date >= since && entry.action === "withdrew"
-				&& entry.name === item.name && entry.actor === bankerActor.name && entry.user === game.user.id);
-			if (index !== -1) {
-				const updated = log.map((entry, i) => i === index ? { ...entry, action: "confiscated" } : entry);
-				await vault.update({ "flags.item-piles.log": updated });
-			}
+			await vault.setFlag("item-piles", "log", [...entries, ...log]);
 			bankerActor.sheet.render(true, { focus: true, bypassItemPiles: true });
 			ui.notifications.warn(`"${item.name}" was confiscated from ${user.name}'s "${vault.name}" vault and put in ${bankerActor.name}'s inventory`, { permanent: true });
 		}
