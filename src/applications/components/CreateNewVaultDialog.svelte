@@ -1,6 +1,6 @@
 <script>
   import { getContext } from 'svelte';
-  import { localize } from '#runtime/svelte/helper';
+  import { localize } from '#runtime/util/i18n';
   import { writable } from "svelte/store";
   import * as lib from "../../lib.js";
 
@@ -35,19 +35,24 @@
   }
 
   export async function purchaseVault() {
-    application.options.resolve(trimmedName);
+    if (emptyName || nameExists) return;
+    application.managedPromise.resolve(trimmedName);
     application.close();
+  }
+
+  function autofocus(node) {
+    node.focus();
   }
 
 </script>
 
 <svelte:options accessors={true}/>
 
-<form bind:this={form} on:submit|preventDefault={purchaseVault} autocomplete=off class="dialog-content">
+<form bind:this={form} on:submit|preventDefault|stopPropagation={purchaseVault} autocomplete=off class="dialog-content">
 
   <div class="form-control">
-    <label>Enter new vault name:</label>
-    <input type="text" autofocus bind:value={$newVaultName}/>
+    <label for="item-piles-bankers-vault-name">Enter new vault name:</label>
+    <input id="item-piles-bankers-vault-name" type="text" use:autofocus bind:value={$newVaultName}/>
   </div>
 
   {#if emptyName}
@@ -60,7 +65,7 @@
     <button type="button" disabled={emptyName || nameExists} on:click={requestSubmit}>
       {localize("Okay")}
     </button>
-    <button type="button" on:click={() => { application.options.resolve(null); application.close(); }}>
+    <button type="button" on:click={() => application.close()}>
       {localize("Cancel")}
     </button>
   </footer>

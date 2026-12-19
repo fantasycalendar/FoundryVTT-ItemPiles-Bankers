@@ -1,3 +1,4 @@
+import BankerSocket from "./sockets.js";
 import CONSTANTS from "./constants.js";
 import BankTellerApp from "./applications/bank-teller/bank-teller-app.js";
 import BankManagementApp from "./applications/bank-management/bank-management-app.js";
@@ -19,7 +20,7 @@ export function bankTellerRendered(itemPile) {
 
 		ui.notifications.error("You must assign a character to your account, please go to the player configuration and select a character.")
 		setTimeout(() => {
-			new UserConfig(game.user).render(true)
+			new foundry.applications.sheets.UserConfig({ document: game.user }).render({ force: true });
 		}, 100)
 		return false;
 	}
@@ -59,7 +60,7 @@ export function getCostOfVault(bankerActor) {
 	const totalVaults = getVaults({ userId: game.user.id });
 	const currentVaults = getVaults({ bankerActor, userId: game.user.id });
 	const flags = bankerActor.getFlag("item-piles", 'data');
-	const baseVaultCost = flags.vaultCostFormula;
+	const baseVaultCost = flags?.vaultCostFormula || CONSTANTS.DEFAULT_VAULT_COST_FORMULA;
 
 	const vaultTotal = evaluateFormula(baseVaultCost, {
 		vaults: currentVaults.length,
@@ -80,6 +81,34 @@ export function getCostOfVault(bankerActor) {
 
 }
 
+export function getVaultFolderPath(bankerActor, user) {
+
+	const flags = bankerActor.getFlag("item-piles", 'data');
+
+	const folderName = flags?.folderName || CONSTANTS.DEFAULT_FOLDER_NAME;
+
+	const bankerData = Object.assign({}, bankerActor.getRollData(), { name: bankerActor.name });
+
+	const folderPath = folderName
+		.split("/")
+		.map(part => part.trim())
+		.filter(part => part.length)
+		.map(part => Roll.replaceFormulaData(part, {
+			banker: bankerData,
+			user: user.toObject()
+		}, {
+			warn: false
+		}))
+		.filter(part => part.length);
+
+	if (!folderPath.length) {
+		return [bankerActor.name, user.name];
+	}
+
+	return folderPath;
+
+}
+
 export async function createNewVault(bankerActor, vaultName) {
 
 	const { vaultPrice, canBuy } = getCostOfVault(bankerActor);
@@ -88,36 +117,22 @@ export async function createNewVault(bankerActor, vaultName) {
 
 	const flags = bankerActor.getFlag("item-piles", 'data');
 
-	let folderStructure = false;
-	if (flags?.folderName) {
-		folderStructure = [];
-		const folderParts = flags?.folderName.split("/");
-		for(const part of folderParts){
-			const result = Roll.replaceFormulaData(part.trim(), {
-				banker: bankerActor.getRollData(),
-				user: game.user.toObject()
-			}, {
-				warn: false
-			});
-			if(!result){
-				folderStructure = false;
-				break;
-			}
-			folderStructure.push(result);
-		}
+	const sceneId = game.user.viewedScene ?? game.scenes.current?.id;
+	if (!sceneId) {
+		ui.notifications.error("You must be viewing a scene to open a new vault.");
+		return false;
 	}
 
-	if (!folderStructure) {
-		folderStructure = [bankerActor.name, `${game.user.name}`];
-	}
+	const folderId = await BankerSocket.FUNCTIONS.GET_VAULT_FOLDER(bankerActor.uuid);
 
 	const result = await game.itempiles.API.createItemPile({
 		actor: vaultName,
 		createActor: true,
-		folders: folderStructure,
+		sceneId,
 		itemPileFlags: CONSTANTS.GET_VAULT_DEFAULTS(bankerActor),
 		actorOverrides: {
-			img: flags.defaultImage || "icons/svg/item-bag.svg",
+			folder: folderId,
+			img: flags?.defaultImage || "icons/svg/item-bag.svg",
 			[CONSTANTS.FLAG]: {
 				vaultUserId: game.user.id,
 				bankerActorId: bankerActor.id,
@@ -125,23 +140,19 @@ export async function createNewVault(bankerActor, vaultName) {
 		}
 	});
 
-	if (!result.actorUuid) return false;
-
-	const bankVault = fromUuidSync(result.actorUuid);
-
-	if (!bankVault) return false;
+	if (!result?.actorUuid) return false;
 
 	if (vaultPrice) {
 		await game.itempiles.API.removeCurrencies(game.user.character, vaultPrice);
 	}
 
-	return bankVault;
+	return { uuid: result.actorUuid };
 
 }
 
 
 export function getActiveApps(id, single = false) {
-	const apps = Object.values(ui.windows).filter(app => app.id.startsWith(id) && app._state > Application.RENDER_STATES.CLOSED);
+	const apps = Object.values(ui.windows).filter(app => app.id.startsWith(id) && app._state > foundry.appv1.api.Application.RENDER_STATES.CLOSED);
 	if (single) {
 		return apps?.[0] ?? false;
 	}
@@ -185,9 +196,22 @@ export function vaultItemRightClicked(item, contextMenu, vault) {
 
 	contextMenu.push({
 		icon: 'fas fa-handcuffs', label: "Confiscate", onPress: async () => {
-			await game.itempiles.API.transferItems(vault, bankerActor, [item], { vaultLogData: { action: "confiscated" } });
+			const moved = await game.itempiles.API.transferItems(vault, bankerActor, [item], { skipVaultLogging: true });
+			if (!moved?.length) return;
+
+			const date = Date.now();
+			const entries = moved.map(({ item: transferred, quantity }) => ({
+				actor: bankerActor.name,
+				user: game.user.id,
+				name: transferred.name,
+				qty: -Math.abs(quantity),
+				action: "confiscated",
+				date
+			}));
+			const log = vault.getFlag("item-piles", "log") ?? [];
+			await vault.setFlag("item-piles", "log", [...entries, ...log]);
 			bankerActor.sheet.render(true, { focus: true, bypassItemPiles: true });
-			ui.notifications.warn(`\"${item.name}\" was confiscated from ${user.name}'s \"${vault.name}\" vault and put in ${bankerActor.name}'s inventory`, { permanent: true });
+			ui.notifications.warn(`"${item.name}" was confiscated from ${user.name}'s "${vault.name}" vault and put in ${bankerActor.name}'s inventory`, { permanent: true });
 		}
 	});
 }

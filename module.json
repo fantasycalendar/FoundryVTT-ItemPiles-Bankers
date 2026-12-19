@@ -2,49 +2,50 @@
   "id": "item_piles_bankers",
   "title": "Item Piles: Bankers",
   "description": "This module extends the Item Piles module to add support for a banker NPC that can create and open multiple vaults.",
-  "version": "100.0.0",
-  "library": "false",
+  "version": "1.2.0",
+  "library": false,
   "compatibility": {
-    "minimum": "10",
-    "verified": "11",
-    "maximum": "12"
+    "minimum": "14",
+    "verified": "14",
+    "maximum": "14"
   },
   "authors": [
     {
       "name": "Wasp",
-      "url": "https://github.com/Haxxer",
+      "url": "https://github.com/fantasycalendar",
       "discord": "Wasp#2005"
     }
   ],
   "packs": [],
   "esmodules": [
-    "module.js"
+    "dist/item_piles_bankers.js"
   ],
   "styles": [
-    "style.css"
+    "dist/item_piles_bankers.css"
   ],
-  "languages": [],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "languages/en.json"
+    }
+  ],
   "relationships": {
     "requires": [
       {
         "id": "item-piles",
         "type": "module",
         "compatibility": {
-          "minimum": "2.4.0",
-          "verified": "2.4.0"
+          "minimum": "3.4.0",
+          "verified": "3.4.0"
         }
-      },
-      {
-        "id": "socketlib",
-        "type": "module"
       }
     ]
   },
-  "socket": true,
-  "url": "https://github.com/Haxxer/FoundryVTT-Bankers",
-  "manifest": "https://github.com/Haxxer/FoundryVTT-Bankers/releases/latest/download/manifest.json",
-  "download": "https://github.com/Haxxer/FoundryVTT-Bankers/releases/latest/download/module.zip",
-  "readme": "https://github.com/Haxxer/FoundryVTT-Bankers/blob/master/README.md",
-  "bugs": "https://github.com/Haxxer/FoundryVTT-Bankers/issues",
+  "url": "https://github.com/fantasycalendar/FoundryVTT-ItemPiles-Bankers",
+  "manifest": "https://github.com/fantasycalendar/FoundryVTT-ItemPiles-Bankers/releases/latest/download/module.json",
+  "download": "https://github.com/fantasycalendar/FoundryVTT-ItemPiles-Bankers/releases/latest/download/module.zip",
+  "readme": "https://github.com/fantasycalendar/FoundryVTT-ItemPiles-Bankers/blob/master/README.md",
+  "bugs": "https://github.com/fantasycalendar/FoundryVTT-ItemPiles-Bankers/issues",
   "allowBugReporter": true
 }

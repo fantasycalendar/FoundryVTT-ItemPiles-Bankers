@@ -29,7 +29,7 @@ export default class BankManagementApp extends SvelteApplication {
   }
 
   static getActiveApp(id = "") {
-    return lib.getActiveApps(`item-piles-bankers-${id}`, true);
+    return lib.getActiveApps(`item-piles-management-${id}`, true);
   }
 
   static async show(options = {}, dialogData = {}) {
@@ -63,7 +63,7 @@ export default class BankManagementApp extends SvelteApplication {
           class: "item-piles-configure-pile",
           icon: "fas fa-box-open",
           onclick: () => {
-            game.itempiles.apps.ItemPileConfig.show(this.options.bankerActor);
+            game.itempiles.API.showItemPileConfig(this.options.bankerActor);
           }
         },
       ].concat(buttons);

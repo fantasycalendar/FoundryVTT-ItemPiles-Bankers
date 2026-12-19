@@ -1,15 +1,15 @@
 <script>
 
-  import { ApplicationShell } from '#runtime/svelte/component/core';
+  import { ApplicationShell } from '#runtime/svelte/component/application';
   import { TJSDocument } from "#runtime/svelte/store/fvtt/document";
-  import { getContext, onDestroy, onMount } from 'svelte';
+  import { getContext, onMount } from 'svelte';
   import * as lib from "../../lib.js";
   import { get, writable } from "svelte/store";
   import DropZone from "../components/DropZone.svelte";
-  import { localize } from "#runtime/svelte/helper";
+  import { localize } from "#runtime/util/i18n";
   import CONSTANTS from "../../constants.js";
   import ProgressBar from "../components/ProgressBar.svelte";
-  import { TJSProseMirror } from "#standard/component";
+  import { TJSProseMirror } from "#standard/component/fvtt/editor";
 
   const { application } = getContext('#external');
 
@@ -43,20 +43,26 @@
 
   const vaults = writable(getVaultData(false));
 
-  let minVaultSpaces = 0;
+  $: minVaultSpaces = calculateMinVaultSpaces($vaults);
 
   $: totalItems = $itemsToAdd.length;
   $: hasCurrency = $currenciesToAdd.some(currency => currency.quantity);
   $: spaceLeft = minVaultSpaces - $itemsToAdd.length;
   $: canSendToVaults = hasCurrency || (totalItems && spaceLeft >= 0);
 
-  recalculateMinVaultSpaces();
-
   function getVaultData(keepOld = true) {
 
     const oldData = keepOld ? get(vaults) : [];
 
     bankVaults = lib.getVaults({ bankerActor });
+
+    const vaultIds = new Set(bankVaults.map(vault => vault.id));
+
+    // Vaults can be deleted or moved to another bank while the window is open.
+    for (const collection of oldData) {
+      collection.vaults = collection.vaults.filter(vault => vaultIds.has(vault.actor.id));
+      collection.hasAssignedVault = collection.vaults.some(vault => vault.sendTo);
+    }
 
     return bankVaults.reduce((acc, vault) => {
 
@@ -68,10 +74,12 @@
       const vaultGridData = game.itempiles.API.getVaultGridData(vault);
       const existingPlayer = acc.find(v => v.userId === userId);
 
-      if (keepOld) {
+      if (keepOld && existingPlayer) {
         const existingVault = existingPlayer.vaults.find(v => v.actor.id === vault.id);
-        existingVault.vaultGridData = vaultGridData;
-        return acc;
+        if (existingVault) {
+          existingVault.vaultGridData = vaultGridData;
+          return acc;
+        }
       }
 
       if (existingPlayer) {
@@ -94,11 +102,11 @@
         })
       }
       return acc;
-    }, oldData)
+    }, oldData.filter(collection => collection.vaults.length))
   }
 
-  function recalculateMinVaultSpaces() {
-    minVaultSpaces = get(vaults).reduce((acc, vaultCollection) => {
+  function calculateMinVaultSpaces(vaultCollections) {
+    return vaultCollections.reduce((acc, vaultCollection) => {
       return Math.min(acc, vaultCollection.vaults.reduce((vacc, vault) => {
         return vault.sendTo ? Math.min(vault.vaultGridData.freeSpaces, vacc) : vacc;
       }, Infinity));
@@ -228,20 +236,17 @@
 
   $: visibleVaults = $vaults.filter(collection => collection.user.name.toLowerCase().includes($vaultSearch.toLowerCase()));
 
-  let createHookId = false;
-  let deleteHookId = false;
   onMount(() => {
-    createHookId = Hooks.on("createItem", () => {
-      vaults.set(getVaultData());
-    });
-    deleteHookId = Hooks.on("deleteItem", () => {
-      vaults.set(getVaultData());
-    });
-  });
-
-  onDestroy(() => {
-    Hooks.off("createItem", createHookId);
-    Hooks.off("deleteItem", deleteHookId);
+    const refresh = () => vaults.set(getVaultData());
+    const refreshActor = actor => {
+      if (actor.getFlag(CONSTANTS.MODULE_NAME, "bankerActorId") === bankerActor.id ||
+          bankVaults.some(vault => vault.id === actor.id)) refresh();
+    };
+    const hooks = [
+      ["createItem", refresh], ["deleteItem", refresh],
+      ["createActor", refreshActor], ["updateActor", refreshActor], ["deleteActor", refreshActor]
+    ].map(([event, callback]) => [event, Hooks.on(event, callback)]);
+    return () => hooks.forEach(([event, id]) => Hooks.off(event, id));
   });
 
   let action = "";
@@ -278,7 +283,6 @@
         break;
     }
     vaults.set(vaultsToChange);
-    recalculateMinVaultSpaces();
     action = "";
   }
 
@@ -335,9 +339,9 @@
               {#each userCollection.vaults as vault (vault.actor.id)}
                 <div style="display: flex; flex:0 1 auto; align-items: center;">
                   <input type="checkbox"
-                         bind:checked={vault.sendTo}
+                         checked={vault.sendTo}
                          style="height:12px; padding: 0; margin: 0;"
-                         on:change={() => recalculateMinVaultSpaces()}
+                         on:change={event => { vault.sendTo = event.currentTarget.checked; vaults.set($vaults); }}
                   />
                   <div style="display: flex; flex:1;">
                   <span style="flex:1;">
